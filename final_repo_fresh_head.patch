@@ -1,0 +1,46 @@
+diff --git a/scripts/train_nli.py b/scripts/train_nli.py
+index 1f3ab10..c5b0988 100644
+--- a/scripts/train_nli.py
++++ b/scripts/train_nli.py
+@@ -62,9 +62,20 @@ def collate(pad_id):
+ 
+ 
+ def head_order(model):
+-    "Indices of the model's NLI logits in ci_data.LABELS order."
++    """Indices of the model's NLI logits in ci_data.LABELS order.
++
++    A backbone without NLI label names (a plain BERT/DeBERTa encoder, labels LABEL_0..2) has no
++    meaning to map: its head is learned from scratch in ci_data.LABELS order (epoch 0 is then
++    meaningless). Use with --fresh-head.
++    """
+     names = {i: n.lower() for i, n in model.config.id2label.items()}
+-    return [next(i for i, n in names.items() if NLI_NAME[lab] in n) for lab in ci_data.LABELS]
++    try:
++        return [next(i for i, n in names.items() if NLI_NAME[lab] in n) for lab in ci_data.LABELS]
++    except StopIteration:
++        if model.config.num_labels != 3:
++            raise SystemExit(f"{model.config.name_or_path}: needs a 3-way head, got {model.config.num_labels}")
++        print("no NLI label names on this model: head learned from scratch, identity label order", flush=True)
++        return [0, 1, 2]
+ 
+ 
+ def predict(model, loader, order, device):
+@@ -101,6 +112,7 @@ def main():
+     ap.add_argument("--seed", type=int, default=76)
+     ap.add_argument("--save", default="none", choices=["best", "none"])
+     ap.add_argument("--limit", type=int, default=None, help="first N examples of each split (smoke tests)")
++    ap.add_argument("--fresh-head", action="store_true", help="new 3-way head, for encoders without an NLI head")
+     ap.add_argument("--device", default="cuda")
+     args = ap.parse_args()
+     assert args.batch_size % args.micro_batch == 0
+@@ -114,7 +126,9 @@ def main():
+     torch.manual_seed(args.seed)
+ 
+     tok = AutoTokenizer.from_pretrained(args.model)
+-    model = AutoModelForSequenceClassification.from_pretrained(args.model).to(args.device)
++    model = AutoModelForSequenceClassification.from_pretrained(
++        args.model, **({"num_labels": 3, "ignore_mismatched_sizes": True} if args.fresh_head else {})
++    ).to(args.device)
+     order = head_order(model)
+     order_t = torch.tensor(order, device=args.device)
+     fn = collate(tok.pad_token_id)

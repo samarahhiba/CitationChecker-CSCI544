@@ -1,0 +1,9 @@
+*.pt
+*.bin
+*.safetensors
+checkpoints/
+outputs/
+data/
+slurm-*.out
+__pycache__/
+.env
