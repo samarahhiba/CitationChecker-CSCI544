@@ -88,7 +88,13 @@ For the final repo, change `--account=vsharan_1861` to `--account=xiangren_1987`
 cd ~/citeproject/CiteAudit && zip -qr ~/citeaudit_results.zip results/classification/v10 results/multivers_arms results/retrieval/v10
 cd ../citation-integrity && zip -qr ~/final_repo_results.zip runs/*-local
 ```
-Send me both zips and I will write the tables into the report and slides. Do not push to GitHub before then if the three of you are both editing.
+Then compile everything into this repository's `results/` folder:
+```bash
+unzip -o ~/citeaudit_results.zip -d ~/citeproject/CiteAudit
+unzip -o ~/final_repo_results.zip -d ~/citeproject/citation-integrity
+python compile_outputs.py --citeaudit ~/citeproject/CiteAudit --final-repo ~/citeproject/citation-integrity
+```
+This rewrites `results/RESULTS.md`, `results/summary.json` and `results/figures/`; commit those.
 
 ## What I could not test
 
